@@ -1,0 +1,14 @@
+{
+  "name": "paulcodeman/neurotable-runtime",
+  "description": "Pure PHP inference for NeuroTable Studio INT8 models",
+  "type": "library",
+  "require": {
+    "php": ">=8.2",
+    "php-64bit": "*",
+    "ext-intl": "*",
+    "ext-mbstring": "*"
+  },
+  "autoload": {
+    "classmap": ["NeuroTable.php"]
+  }
+}

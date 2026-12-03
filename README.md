@@ -32,4 +32,35 @@ manual-review flag. It only listens on loopback by design. On a VPS, keep it
 behind an authenticated reverse proxy or an SSH tunnel; do not expose it directly.
 Node.js 20+ only, no GPU, Python, npm dependencies or third-party API.
 
+## Use an exported model in an existing PHP site
+
+Copy [`php/NeuroTable.php`](php/NeuroTable.php) into your project. Download the
+model from Studio and keep it outside the public web root. No Composer install,
+Node.js process, network access, or GPU is needed at inference time. Requires
+64-bit PHP 8.2+ with `intl` and `mbstring`.
+
+```php
+require_once __DIR__ . '/lib/NeuroTable.php';
+
+$model = \NeuroTable\Model::fromFile(__DIR__ . '/../models/neurotable-model.json');
+$result = $model->classify('Чехол для iPhone 15', 0.65);
+
+if (!$result['needs_review']) {
+    $category = $result['category'];
+    // Look up your internal category ID before writing a catalog row.
+}
+```
+
+For CSV imports, load the model once outside the row loop. `classify()` gives
+the proposed category, score, top three results, and a manual-review flag;
+`predict()` returns the ranked results directly. Blank text requires review.
+The library validates the JSON format and accepts local, trusted model paths.
+Do not pass a path submitted by a site visitor.
+
+PHP/JavaScript cross-check: `node tests/php-parity.mjs` (set `PHP_BIN` if needed).
+It trains a model using the same JavaScript as Studio and checks PHP's
+categories, ordering, review flags and scores against it, including Russian and
+mixed-language examples. The Composer manifest is in `php/` for local path
+repositories; no Packagist release is needed for the single-file install.
+
 Use one interface and a separate model/artifact per task. The first artifact covers text classification; generation and semantic embeddings are separate future modes, not unimplemented menus.
