@@ -1,4 +1,38 @@
-# NeuroTable Studio
+# Neuro Lab · NeuroTable Studio
+
+[Open Neuro Lab](https://paulcodeman.github.io/neurotable-studio/lab/) ·
+[NeuroTable](https://paulcodeman.github.io/neurotable-studio/) ·
+[NeuroMatch](https://paulcodeman.github.io/neurotable-studio/match/)
+
+The public studio groups tools by task. Each tool has its own model format and
+runtime. The existing project homepage is preserved for compatibility.
+
+## NeuroMatch: compare two catalogs
+
+Train on CSV columns `left,right,same` (0 or 1). Optional `left_sku,right_sku`
+and `group` columns supply comparable product identifiers and independent
+validation groups. Then enter one pair or upload two catalog CSVs
+(`title`, optional `id,sku`, up to 250 rows each). Export the best candidate
+and its review status for each row in the first catalog. Nothing is merged.
+Supply SKUs only if the two catalogs share an identifier namespace. Held-out
+metrics are omitted if groups are missing, share normalized titles or do not
+support valid train and test splits. Similar SKU variants may still require
+manual grouping.
+
+For PHP, retain the two-file layout under `php/`. Use the separate
+`neuromatch-model.json` exported from the matching demo:
+
+```php
+require_once __DIR__ . '/php/match/NeuroMatch.php';
+$model = \NeuroTable\MatchModel::fromFile(__DIR__ . '/../models/neuromatch-model.json');
+$result = $model->compare('Acme X20 128 ГБ', 'Смартфон Acme X20 128 ГБ');
+```
+
+The pair score is uncalibrated. Inspect results before changing a catalog,
+including similar offers with different sizes. The sandboxed demo data
+illustrate the workflow, not real-world accuracy.
+
+## NeuroTable: classify catalog rows
 
 A dependency-free browser prototype for supervised text classification. Upload or paste labeled CSV (comma, semicolon or tab), choose text and category columns, train on device, inspect a stratified holdout, predict new text or label a CSV in batch. The demo has 36 synthetic items and is not a production benchmark.
 

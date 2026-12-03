@@ -133,7 +133,8 @@ final class Model
         ];
     }
 
-    private static function normalize(string $text): string
+    /** @internal Shared browser-compatible normalization for Neuro Lab inference. */
+    public static function normalizeText(string $text): string
     {
         $text = Normalizer::normalize($text, Normalizer::FORM_KC);
         if ($text === false) {
@@ -181,7 +182,7 @@ final class Model
 
     private static function features(string $s, int $dimensions): array
     {
-        if (preg_match_all('/[\p{L}\p{N}]+/u', self::normalize($s), $matches) === false) {
+        if (preg_match_all('/[\p{L}\p{N}]+/u', self::normalizeText($s), $matches) === false) {
             throw new RuntimeException('Cannot tokenize input.');
         }
         $tokens = array_map(static fn ($token) => substr(self::utf16($token), 0, 160), array_slice($matches[0], 0, 100));

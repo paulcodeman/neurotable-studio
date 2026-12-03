@@ -1,0 +1,22 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Поиск дублей между каталогами на устройстве"><title>NeuroMatch · Neuro Lab</title><link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../lab.css"></head>
+<body><header><div class="brand"><span class="mark" aria-hidden="true">N</span> NeuroMatch</div><nav class="labnav" aria-label="Разделы"><a href="../lab/">Neuro Lab</a><a href="../">NeuroTable</a></nav></header>
+<main><div class="hero"><p class="eyebrow">ЛАБОРАТОРИЯ МИКРОМОДЕЛЕЙ / 02</p><h1>Тот же <em>товар?</em></h1><p>Обучи модель на парах и найди кандидатов на дубли в двух каталогах. Всё вычисляется в браузере, записи не объединяются.</p></div>
+<div class="studio"><section class="card"><div class="section"><span class="step">01</span><div><h2>Пары для обучения</h2><p>1 — совпадение, 0 — разные товары.</p></div></div>
+<div class="actions"><button id="sample" class="secondary">Загрузить демо</button><label class="secondary file">Открыть пары CSV<input id="pairFile" type="file" accept=".csv,.tsv,text/csv"></label></div>
+<label for="pairs">CSV: left, right, same</label><textarea id="pairs" spellcheck="false"></textarea><p class="muted">Дополнительно: left_sku, right_sku, group. Для проверки качества разделяй независимые группы товаров.</p>
+<button id="train" class="primary">Обучить NeuroMatch</button><p id="status" class="muted" aria-live="polite"></p><div id="metrics" class="metrics"></div>
+<div class="actions"><button id="export" class="secondary" disabled>Скачать модель JSON</button><label class="secondary file">Открыть модель<input id="import" type="file" accept=".json,application/json"></label></div>
+</section>
+<section class="card"><div class="section"><span class="step">02</span><div><h2>Сравнение пары</h2><p>Проверь, как модель отличает похожие товары.</p></div></div>
+<label for="left">Первое название</label><input id="left" value="Смартфон Acme X20 128 ГБ">
+<label class="gap" for="right">Второе название</label><input id="right" value="Acme X20 128 ГБ телефон">
+<div class="pair gap"><div><label for="leftSku">Первый SKU (необязательно)</label><input id="leftSku" maxlength="120"></div><div><label for="rightSku">Второй SKU (необязательно)</label><input id="rightSku" maxlength="120"></div></div>
+<label for="threshold">Порог совпадения: <output id="thresholdValue">80%</output></label><input id="threshold" type="range" min="55" max="99" value="80">
+<button id="compare" class="primary" disabled>Сравнить пару</button><div id="result" class="result gap" aria-live="polite">Сначала обучи или открой модель.</div>
+</section></div>
+<section class="card gap"><div class="section"><span class="step">03</span><div><h2>Два каталога</h2><p>Загрузи по одному CSV на каталог: title, необязательно id и sku. Максимум 250 строк в каждом.</p></div></div>
+<div class="pair"><div><label for="catalogA">Каталог A</label><input id="catalogA" type="file" accept=".csv,.tsv,text/csv"></div><div><label for="catalogB">Каталог B</label><input id="catalogB" type="file" accept=".csv,.tsv,text/csv"></div></div>
+<div class="actions"><button id="batch" class="primary" disabled>Найти кандидатов</button><button id="sampleCatalogs" class="secondary">Взять демо-каталоги</button><button id="exportCsv" class="secondary" disabled>Скачать результат CSV</button></div>
+<p id="batchStatus" class="muted" aria-live="polite"></p><ul id="candidates" class="candidates"></ul></section>
+<footer><span>CPU · локальные CSV · отдельная модель NeuroMatch</span><span>Поиск дублей / эксперимент 02</span></footer></main>
+<script type="module" src="./app.mjs"></script></body></html>

@@ -15,7 +15,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test
-      - run: node --check dist/app.mjs && node --check dist/worker.mjs
+      - run: node --check dist/app.mjs && node --check dist/worker.mjs && node --check dist/match/app.mjs
       - name: Check PHP inference parity
         run: |
           if ! php -r 'exit(extension_loaded("intl") && extension_loaded("mbstring") ? 0 : 1);'; then
@@ -24,6 +24,8 @@ jobs:
           fi
           php -l php/NeuroTable.php
           node tests/php-parity.mjs
+          php -l php/match/NeuroMatch.php
+          node tests/php-match-parity.mjs
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:

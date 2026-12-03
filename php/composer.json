@@ -9,6 +9,6 @@
     "ext-mbstring": "*"
   },
   "autoload": {
-    "classmap": ["NeuroTable.php"]
+    "classmap": ["NeuroTable.php", "match/NeuroMatch.php"]
   }
 }
