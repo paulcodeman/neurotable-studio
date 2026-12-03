@@ -1,0 +1,38 @@
+{
+  "name": "neuropack-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "exports": "./src/runtime/NeuroPack.js",
+  "imports": {
+    "#brotli": {
+      "browser": "brotli-wasm",
+      "node": "./src/codecs/brotliNode.js",
+      "default": "brotli-wasm"
+    }
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && vite build --config vite.runtime.config.js && node scripts/package-runtime.js",
+    "preview": "vite preview",
+    "benchmark": "node scripts/benchmark.js",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "npm run build && playwright test"
+  },
+  "dependencies": {
+    "@bokuweb/zstd-wasm": "^0.0.27",
+    "@noble/hashes": "^2.2.0",
+    "@tensorflow/tfjs": "4.22.0",
+    "@tensorflow/tfjs-backend-webgpu": "4.22.0",
+    "brotli-wasm": "^3.0.1",
+    "fflate": "^0.8.3"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "vite": "^6.3.0"
+  }
+}

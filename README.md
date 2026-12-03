@@ -7,6 +7,30 @@
 The public studio groups tools by task. Each tool has its own model format and
 runtime. The existing project homepage is preserved for compatibility.
 
+## Source layout and migration
+
+- `dist/match/` and `php/match/`: NeuroMatch application and PHP runtime.
+- `projects/neurofont-studio/`: imported NeuroFont source at
+  [9b3ec4d](https://github.com/paulcodeman/neurofont-studio/tree/9b3ec4d0b5f70297d5cfb0a21fbf2ea2c36a6ca2).
+- `projects/neuropack-studio/`: imported NeuroPack source at
+  [cb695e2](https://github.com/paulcodeman/neuropack-studio/tree/cb695e2fecc9731342928a730112093512e4dd41).
+  Its original GPL license is included in that directory.
+
+The original repositories keep their complete history, issues and existing
+Pages URLs. Use the copies here for new Lab work; do not assume the standalone
+repositories are mirrors. GitHub Actions builds both projects and publishes
+them inside the Lab. To reproduce locally:
+
+```sh
+for project in neurofont-studio neuropack-studio; do
+  (cd "projects/$project" && npm ci && npm test && npm run build) || exit
+done
+mkdir -p dist/neurofont dist/neuropack
+cp -a projects/neurofont-studio/dist/. dist/neurofont/
+cp -a projects/neuropack-studio/dist/. dist/neuropack/
+python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
 ## NeuroMatch: compare two catalogs
 
 Train on CSV columns `left,right,same` (0 or 1). Optional `left_sku,right_sku`
@@ -42,7 +66,7 @@ The classifier uses sparse hashed word and character features with a trained sof
 
 ```sh
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
-node --test
+node --test model.test.mjs tests/*.test.mjs
 ```
 
 Open http://127.0.0.1:8000. This same static `dist/` directory works on GitHub Pages as a project site or a VPS. The pure JS runtime in `dist/model.mjs` also supports Node.js 20+ inference:

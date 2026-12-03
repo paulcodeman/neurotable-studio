@@ -14,7 +14,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test
+      - run: node --test model.test.mjs tests/*.test.mjs
       - run: node --check dist/app.mjs && node --check dist/worker.mjs && node --check dist/match/app.mjs
       - name: Check PHP inference parity
         run: |
@@ -26,6 +26,19 @@ jobs:
           node tests/php-parity.mjs
           php -l php/match/NeuroMatch.php
           node tests/php-match-parity.mjs
+      - name: Build and verify NeuroFont and NeuroPack
+        run: |
+          for project in neurofont-studio neuropack-studio; do
+            (
+              cd "projects/$project"
+              npm ci --no-audit --no-fund
+              npm test
+              npm run build
+            )
+          done
+          mkdir -p dist/neurofont dist/neuropack
+          cp -a projects/neurofont-studio/dist/. dist/neurofont/
+          cp -a projects/neuropack-studio/dist/. dist/neuropack/
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
