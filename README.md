@@ -17,4 +17,19 @@ Open http://127.0.0.1:8000. This same static `dist/` directory works on GitHub P
 node predict.mjs neurotable-model.json "Чехол для iPhone 15"
 ```
 
+## Run the exported model as a local HTTP service
+
+```sh
+node serve.mjs neurotable-model.json
+curl -s http://127.0.0.1:8080/health
+curl -s http://127.0.0.1:8080/predict \
+  -H 'Content-Type: application/json' \
+  -d '{"text":"Чехол для iPhone 15","threshold":0.65}'
+```
+
+The service loads the same INT8 JSON once and returns the top categories and a
+manual-review flag. It only listens on loopback by design. On a VPS, keep it
+behind an authenticated reverse proxy or an SSH tunnel; do not expose it directly.
+Node.js 20+ only, no GPU, Python, npm dependencies or third-party API.
+
 Use one interface and a separate model/artifact per task. The first artifact covers text classification; generation and semantic embeddings are separate future modes, not unimplemented menus.

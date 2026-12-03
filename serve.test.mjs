@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {pack,unpack,train,predict} from './dist/model.mjs';
+import {createInferenceServer} from './serve.mjs';
+test('serves exactly the reopened browser model and handles input errors',async t=>{
+  const labels=[['чехол для samsung','аксессуары'],['чехол для pixel','аксессуары'],['смартфон samsung','смартфоны'],['смартфон pixel','смартфоны']];
+  const model=unpack(pack(train(labels,{holdout:0}).model));
+  const server=createInferenceServer(model);
+  server.listen(0,'127.0.0.1');
+  t.after(()=>new Promise(resolve=>server.close(resolve)));
+  await once(server,'listening');
+  const at='http://127.0.0.1:'+server.address().port;
+  const post=body=>fetch(at+'/predict',{method:'POST',headers:{'Content-Type':'application/json'},body});
+  assert.equal((await fetch(at+'/health')).status,200);
+  assert.equal((await fetch(at+'/predict')).status,405);
+  assert.equal((await post('invalid json')).status,400);
+  assert.equal((await post(JSON.stringify({text:'!'}))).status,400);
+  assert.equal((await post(JSON.stringify({text:'a'.repeat(20_000)}))).status,413);
+  const x='чехол для iphone', top=predict(model,x);
+  const resp=await post(JSON.stringify({text:x,threshold:1}));
+  assert.equal(resp.status,200);
+  assert.deepEqual(await resp.json(),{category:top[0].label,score:top[0].score,needs_review:true,top});
+});
