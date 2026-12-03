@@ -1,0 +1,18 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Локальное обучение лёгкого классификатора из CSV"><title>NeuroTable Studio</title><link rel="stylesheet" href="./style.css"></head>
+<body><header><div class="brand"><span class="mark" aria-hidden="true">N</span> NeuroTable <span class="subbrand">Studio</span></div><span class="local">● Работает на устройстве</span></header>
+<main><div class="hero"><p class="eyebrow">ЛАБОРАТОРИЯ МИКРОМОДЕЛЕЙ / 01</p><h1>От таблицы <em>к модели.</em></h1><p>Обучи лёгкий классификатор на своих примерах. Данные не покидают браузер.</p></div>
+<div class="studio"><section class="card"><div class="section"><span class="step">01</span><div><h2>Данные</h2><p>Текст на входе, категория на выходе.</p></div></div>
+<div class="actions"><button id="sample" type="button" class="secondary">Загрузить демо-каталог</button><label class="secondary file">Открыть CSV<input id="csvFile" type="file" accept=".csv,.tsv,text/csv,text/tab-separated-values"></label></div>
+<label for="csv">Обучающая таблица</label><textarea id="csv" spellcheck="false" aria-describedby="dataInfo" placeholder="название,категория"></textarea><p id="dataInfo" class="muted" aria-live="polite"></p>
+<div class="pair"><div><label for="textCol">Колонка с текстом</label><select id="textCol"></select></div><div><label for="labelCol">Колонка с категорией</label><select id="labelCol"></select></div></div>
+<div class="pair settings"><div><label for="epochs">Эпохи</label><select id="epochs"><option>10</option><option selected>20</option><option>35</option></select></div><div><label for="dimensions">Размер признаков</label><select id="dimensions"><option>1024</option><option selected>2048</option><option>4096</option></select></div></div>
+<button id="train" class="primary" type="button">Обучить классификатор</button><progress id="progress" value="0" max="1" hidden></progress><p id="trainStatus" class="muted" aria-live="polite"></p></section>
+<section class="card test"><div class="section"><span class="step">02</span><div><h2>Проверка</h2><p>Посмотри, как модель решит новый пример.</p></div></div>
+<label for="query">Новый текст</label><div class="actions query"><input id="query" value="Чехол для iPhone 15"><button id="predict" class="primary" disabled>Предсказать</button></div>
+<label for="threshold">Ручная проверка ниже <output id="thresholdValue">65%</output></label><input id="threshold" type="range" min="0" max="100" value="65">
+<div id="result" class="result" aria-live="polite">Обучи модель или открой сохранённую, чтобы увидеть результат.</div>
+<div id="metrics" class="metrics" aria-live="polite"></div><details id="validation" hidden><summary>Посмотреть отложенные примеры</summary><div id="validationRows"></div></details>
+<div class="actions"><button id="export" class="secondary" disabled>Скачать модель JSON</button><label class="secondary file">Открыть модель<input id="import" type="file" accept=".json,application/json"></label></div>
+<div class="batch"><label class="secondary file disabled" id="batchLabel">Разметить новый CSV<input id="batch" type="file" accept=".csv,.tsv,text/csv" disabled></label><p class="muted">Скачивает CSV с классом, оценкой и флагом проверки. Использует выбранную колонку текста.</p></div>
+</section></div><footer><span>CPU · символьные и словесные признаки · экспорт INT8</span><span>Классификация / эксперимент 01</span></footer></main>
+<script type="module" src="./app.mjs"></script></body></html>
