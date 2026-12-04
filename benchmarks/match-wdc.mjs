@@ -10,7 +10,7 @@ if(!trainPath||!testPath||!Number.isFinite(threshold)||threshold<=.5||threshold>
 const load=f=>gunzipSync(readFileSync(f),{maxOutputLength:64<<20}).toString().trim().split("\n").map(line=>{
   const r=JSON.parse(line);
   if(![0,1].includes(r.label)||typeof r.title_left!=="string"||typeof r.title_right!=="string"||
-     [r.id_left,r.cluster_id_left,r.cluster_id_right].some(x=>x==null))throw Error("Invalid WDC pair");
+     [r.id_left,r.id_right,r.cluster_id_left,r.cluster_id_right].some(x=>x==null))throw Error("Invalid WDC pair");
   return r;
 });
 const train=load(trainPath),test=load(testPath);
@@ -31,16 +31,24 @@ const valid=[...groups.values()].filter(g=>g.some(x=>x.r.label)&&g.some(x=>!x.r.
 const ranking=key=>{let correct=0,tie=0;for(const g of valid){const hi=Math.max(...g.map(x=>x[key]??-1));const top=g.filter(x=>(x[key]??-1)===hi);if(top.every(x=>x.r.label))correct++;else if(top.some(x=>x.r.label))tie++;}return {groups:valid.length,correct,tie};};
 const band=score=>score==null?"review":score>=threshold?"match":score<=1-threshold?"different":"review";
 const hard=rows.filter(x=>!x.r.label&&x.r.is_hard_negative);
-const batch={correctMatch:0,wrongMatch:0,review:0,different:0};
-for(const g of valid){
-  // De-duplicate repeated candidate IDs, as a catalog has one row per listed offer.
-  const candidates=[...new Map(g.map(x=>[x.r.id_right,x])).values()];
-  if(candidates.length>250)throw Error("Labeled candidate pool exceeds the demo's limit");
-  const [picked]=await matchCatalogs(model,[{title:g[0].r.title_left}],
-    candidates.map(x=>({title:x.r.title_right,label:x.r.label})),threshold);
-  if(picked.status==="match")batch[picked.b.label?"correctMatch":"wrongMatch"]++;
-  else batch[picked.status]++;
+async function batchStats(pools){
+  const tally={pools:pools.length,correctMatch:0,wrongMatch:0,review:0,different:0};
+  for(const g of pools){
+    // A catalog has one row per listed offer.
+    const candidates=[...new Map(g.map(x=>[x.r.id_right,x])).values()];
+    if(candidates.length>250)throw Error("Labeled candidate pool exceeds the demo's limit");
+    const [picked]=await matchCatalogs(model,[{title:g[0].r.title_left}],
+      candidates.map(x=>({title:x.r.title_right,label:x.r.label})),threshold);
+    if(picked.status==="match")tally[picked.b.label?"correctMatch":"wrongMatch"]++;
+    else tally[picked.status]++;
+  }
+  return tally;
 }
+const onlyNegative=[...groups.values()].filter(g=>g.every(x=>!x.r.label));
+const mixedWithoutCounterpart=valid.map(g=>g.filter(x=>!x.r.label));
+const batch=await batchStats(valid);
+const batchOnlyNegative=await batchStats(onlyNegative);
+const batchRemovedPositive=await batchStats(mixedWithoutCounterpart);
 console.log(JSON.stringify({
   threshold,training,rawTrain:train.length,test:test.length,positive:test.filter(r=>r.label).length,
   model:stats(rows,x=>band(x.score)),
@@ -48,5 +56,7 @@ console.log(JSON.stringify({
   exactOrReview:stats(rows,x=>x.exact?"match":"review"),
   hardNegatives:{total:hard.length,falseMatches:hard.filter(x=>band(x.score)==="match").length},
   batchWithGapRule:batch,
+  batchOnlyNegative,
+  batchRemovedPositive,
   ranking:{model:ranking("score"),jaccard:ranking("jaccard"),exact:ranking("exact")}
 },null,2));

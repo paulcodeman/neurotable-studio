@@ -14,3 +14,23 @@ At the demo's default threshold of 0.80, 162 of 296 proposed matches were true (
 Among 490 left offers with both a labeled positive and a labeled negative candidate, the model placed only true candidates at the top for 356 (72.7%), versus 302 (61.6%) for Jaccard, plus 11 mixed ties for Jaccard. This is a ranking check over labeled pairs, not a reconstruction of full catalogs or a test of the browser's candidate gap rule. This dataset does not establish accuracy on Russian-language or customer data. Use the model to prioritize manual review, not for automatic merges.
 
 Running the actual batch matcher over those 490 candidate pools, including its 0.08 top-two gap check, returned 139 correct and 29 wrong matches, with 322 routed to review. Every pool in this subset contains a true match; this is not a measurement for queries with no counterpart.
+
+## If there is no true counterpart in the candidate pool
+
+At the same default threshold and gap rule:
+
+| Candidate pool | Pools | False match | Review | Different |
+| --- | ---: | ---: | ---: | ---: |
+| All labeled candidates negative | 493 | 38 (7.7%) | 413 | 42 |
+| Mixed pool, with all true candidates deliberately removed | 490 | 40 (8.2%) | 418 | 32 |
+
+The first row means no positive among the published labeled candidates, not that no counterpart exists anywhere. The second row isolates what happens if a known counterpart is missing from the shortlist. Neither row measures the prevalence of unmatched products in a live catalog.
+
+## SKU punctuation case
+
+```sh
+node benchmarks/match-sku-collision.mjs
+PHP_BIN="$(command -v php)" node benchmarks/match-sku-collision.mjs
+```
+
+Using the shipped demo's training CSV, a query phone with SKU `AB-12` scores 0.922 against the correct phone and 0.917 against a case with SKU `A-B12`. The current normalization gives both pairs the same SKU feature. The catalog matcher sends the result to review when both candidates are present, but proposes a match when only the case is present. Changing the case SKU to the non-colliding `AB-13` drops its score to 0.506 and sends it to review. The optional PHP check verifies all three **pair** scores and statuses; PHP does not apply the catalog gap rule. This is a crafted example, not a frequency estimate. Preserve the threshold pending validation with both legitimate formatting variants and distinct SKUs that normalize to the same value.
