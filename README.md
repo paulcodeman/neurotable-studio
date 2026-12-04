@@ -36,8 +36,12 @@ python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 Train on CSV columns `left,right,same` (0 or 1). Optional `left_sku,right_sku`
 and `group` columns supply comparable product identifiers and independent
 validation groups. Then enter one pair or upload two catalog CSVs
-(`title`, optional `id,sku`, up to 250 rows each). Export the best candidate
-and its review status for each row in the first catalog. Nothing is merged.
+(`title`, optional `id,sku`, UTF-8, up to 250 rows each). The review CSV
+exports the best candidate, review status, source IDs, and both SKU values
+without model normalization. If no ID was supplied, the report uses the
+1-based data-row position. Import ID and SKU columns as Text in Excel to
+retain leading zeroes. Formula-like text is escaped with a leading apostrophe.
+Nothing is merged. See [the synthetic catalog audit](examples/match-audit/).
 Supply SKUs only if the two catalogs share an identifier namespace. Held-out
 metrics are omitted if groups are missing, share normalized titles or do not
 support valid train and test splits. Similar SKU variants may still require

@@ -1,5 +1,6 @@
 import {parseCSV} from '../model.mjs';
 import {fit,unpack,describe,decision,matchCatalogs,signals} from './model.mjs';
+import {reviewCSV} from './report.mjs';
 const $=s=>document.getElementById(s);
 const groups=[
  ['Acme X20','смартфон','телефон','128','256'],['Vesta TV55','телевизор','смарт ТВ','55','65'],
@@ -18,7 +19,6 @@ const samples=groups.flatMap(([p,a,b,n,m],i)=>{
 });
 const pct=v=>(v*100).toFixed(0)+'%';
 const csvCell=v=>'"'+String(v??'').replaceAll('"','""')+'"';
-const safe=v=>/^[\t\r\n]|^\s*[=+\-@]/.test(String(v))?"'"+v:v;
 const labels={match:'Вероятный дубль',review:'На проверку',different:'Скорее разные'};
 let model=null, catalog=[null,null], batchRows=[], busy=false;
 function status(id,v,error=false){const n=$(id);n.textContent=v;n.classList.toggle('warn',error);}
@@ -80,9 +80,5 @@ $('batch').onclick=async()=>{
     status('batchStatus','Строк A: '+rows.length+' · совпадений: '+likely+' · на проверку: '+review+(rows.length>20?' · показаны первые 20':''));
   }catch(e){status('batchStatus',e.message,true);}finally{busy=false;toggleBatch();}
 };
-$('exportCsv').onclick=()=>{
-  const header=['left_id','left_title','right_id','right_title','score','status'];
-  const rows=batchRows.map(r=>[r.a.id,r.a.title,r.b?.id,r.b?.title,r.score?.toFixed(5),r.status]);
-  download('neuromatch-candidates.csv','\uFEFF'+[header,...rows].map(a=>a.map(x=>csvCell(safe(x))).join(',')).join('\r\n'),'text/csv;charset=utf-8');
-};
+$('exportCsv').onclick=()=>download('neuromatch-candidates.csv',reviewCSV(batchRows),'text/csv;charset=utf-8');
 setDemo();

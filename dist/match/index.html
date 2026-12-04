@@ -14,9 +14,9 @@
 <label for="threshold">Порог совпадения: <output id="thresholdValue">80%</output></label><input id="threshold" type="range" min="55" max="99" value="80">
 <button id="compare" class="primary" disabled>Сравнить пару</button><div id="result" class="result gap" aria-live="polite">Сначала обучи или открой модель.</div>
 </section></div>
-<section class="card gap"><div class="section"><span class="step">03</span><div><h2>Два каталога</h2><p>Загрузи по одному CSV на каталог: title, необязательно id и sku. Максимум 250 строк в каждом.</p></div></div>
+<section class="card gap"><div class="section"><span class="step">03</span><div><h2>Два каталога</h2><p>Загрузи по одному CSV в UTF-8 на каталог: title, необязательно id и sku. Максимум 250 строк в каждом.</p></div></div>
 <div class="pair"><div><label for="catalogA">Каталог A</label><input id="catalogA" type="file" accept=".csv,.tsv,text/csv"></div><div><label for="catalogB">Каталог B</label><input id="catalogB" type="file" accept=".csv,.tsv,text/csv"></div></div>
 <div class="actions"><button id="batch" class="primary" disabled>Найти кандидатов</button><button id="sampleCatalogs" class="secondary">Взять демо-каталоги</button><button id="exportCsv" class="secondary" disabled>Скачать результат CSV</button></div>
-<p id="batchStatus" class="muted" aria-live="polite"></p><ul id="candidates" class="candidates"></ul></section>
+<p id="batchStatus" class="muted" aria-live="polite"></p><p class="muted">Отчёт сохраняет ID и артикул из обоих файлов. В Excel импортируй эти столбцы как текст, чтобы сохранить ведущие нули.</p><ul id="candidates" class="candidates"></ul></section>
 <footer><span>CPU · локальные CSV · отдельная модель NeuroMatch</span><span>Поиск дублей / эксперимент 02</span></footer></main>
 <script type="module" src="./app.mjs"></script></body></html>
