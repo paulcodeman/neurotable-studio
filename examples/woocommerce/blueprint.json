@@ -1,0 +1,6 @@
+{
+  "steps": [
+    {"step":"activatePlugin","pluginPath":"woocommerce/woocommerce.php"},
+    {"step":"runPHP","code":"<?php define('NEURO_DISPOSABLE_STORE', true); require '/fixtures/smoke.php';"}
+  ]
+}
