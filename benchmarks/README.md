@@ -34,3 +34,18 @@ PHP_BIN="$(command -v php)" node benchmarks/match-sku-collision.mjs
 ```
 
 Using the shipped demo's training CSV, a query phone with SKU `AB-12` scores 0.922 against the correct phone and 0.917 against a case with SKU `A-B12`. The current normalization gives both pairs the same SKU feature. The catalog matcher sends the result to review when both candidates are present, but proposes a match when only the case is present. Changing the case SKU to the non-colliding `AB-13` drops its score to 0.506 and sends it to review. The optional PHP check verifies all three **pair** scores and statuses; PHP does not apply the catalog gap rule. This is a crafted example, not a frequency estimate. Preserve the threshold pending validation with both legitimate formatting variants and distinct SKUs that normalize to the same value.
+
+## Built-in training data: model codes versus numeric units
+
+Run `node benchmarks/match-training-blind-spots.mjs` to reproduce this diagnostic with the shipped demo data and its actual split (24 training / 8 validation). No network or third-party dataset is needed.
+
+All 32 built-in examples share a model code within each pair, including all 16 negatives. Hence the no-shared-code feature sees no variation and starts and stays at zero. Adding 16 hand-written pairs across eight new synthetic families does give that feature a nonzero weight, but it does not fix both independent probes:
+
+| Query | Model | Known counterpart | Different candidate | Top-ranked |
+|---|---|---:|---:|---|
+| Pavo X57 printer | Shipped | .2510 | .2960 | Different |
+| Pavo X57 printer | Augmented | .5067 | .1196 | Counterpart |
+| Vector 12 V / 2 A power supply | Shipped | .4815 | .3687 | Counterpart |
+| Vector 12 V / 2 A power supply | Augmented | .4946 | .5490 | Different |
+
+All four decisions were **review** under the shipped catalog logic at 0.80. In the voltage example, the wrong 24 V candidate still matches the number 2 for amperage; an untyped set of numbers does not flag the disagreement. These two synthetic probes diagnose feature behavior, not real catalog accuracy. The augmented model is not used by the demo and the WDC evidence above is unchanged.
