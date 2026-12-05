@@ -79,3 +79,36 @@ The same diagnostic also compares four observed water titles from two sellers. T
 - **Rewrite both sellers in mL:** true counterparts return to first and review (~0.611); crossed sizes remain different (~0.073). The observed and both-ML ranks hold when candidate order is reversed.
 
 These are two positive controls with controlled spelling changes, not a general title normalizer or a Russian-market accuracy estimate. The optional PHP check now covers 24 total **pair** comparisons across the Heinz and water probes. The model and threshold are unchanged.
+
+### Pack count: a bottle code on a case
+
+```sh
+node benchmarks/match-pack-count.mjs
+PHP_BIN="$(command -v php)" node benchmarks/match-pack-count.mjs
+```
+
+[Vodovoz](https://vodovoz.ru/catalog/voda_svyatoy_istochnik/1599/) lists 12 bottles
+of 0.5 L under generic barcode `4603934000786`. [Samson](https://www.samsonopt.ru/zakaz/index.php?CODE=620035&ID=83519)
+lists the individual bottle with the same code. [Barista-LTD](https://www.barista-ltd.ru/magazin/voda-svyatoy-istochnik-negaz-500ml-pet.html)
+distinguishes that bottle code from the 12-pack code `4603934001189` used by
+[Global Foods](https://globalfoods.ru/goods/57341/). The test simulates inserting
+those codes into the SKU column; no supplier exports or purchases were tested.
+It uses only product descriptors and a deliberately mixed candidate pool.
+
+| Fixture | Shipped, threshold 0.80 | Experimental pack-count guard |
+| --- | --- | --- |
+| Observed codes, both candidates | Wrong bottle: .902, likely match | Bottle excluded; real case: .065, different |
+| Observed code, only wrong bottle | Wrong bottle: .902, likely match | No compatible candidate, review |
+| No codes, both candidates | Wrong bottle: .460, review | Bottle excluded; real case: .065, different |
+| Supply the separately identified case code on the query | Wrong bottle: .460, review | Real case: .428, review |
+
+The guard uses manually verified fixture counts, not a title parser. It excludes
+known unequal counts before the existing ranking/gap calculation. Unknown count
+is not treated as one: it stays in the candidate pool and cannot produce a likely
+match. Synthetic controls retain a high-scoring equal-count pair, keep an unknown
+candidate in the gap calculation, and distinguish two packs with equal total
+volume but different counts (12 × 0.5 L and 6 × 1 L). The optional PHP check
+compares 19 raw pair scores, statuses and evidence to JavaScript; the guard
+itself only runs in this benchmark. This fixture eliminates a false suggestion but
+does not make the model find the real case with the original codes. No general
+accuracy, recall or production behavior is inferred.
