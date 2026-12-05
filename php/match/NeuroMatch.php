@@ -54,11 +54,80 @@ final class MatchModel
     /** @return array{score:?float,status:string,evidence:list<float|int>} */
     public function compare(string $left, string $right, ?string $leftSku = null, ?string $rightSku = null, float $threshold = .80): array
     {
+        self::validateThreshold($threshold);
+        return $this->comparePrepared(self::describe($left, $leftSku ?? ''), self::describe($right, $rightSku ?? ''), $threshold);
+    }
+
+    /**
+     * Rank each left row against the entire right catalog in input order.
+     * This proposes candidates only; it never changes the supplied catalogs.
+     *
+     * @param list<array{id:string,title:string,sku?:string}> $left
+     * @param list<array{id:string,title:string,sku?:string}> $right
+     * @return list<array{left_id:string,right_id:?string,score:?float,status:string}>
+     */
+    public function matchCatalogs(array $left, array $right, float $threshold = .80): array
+    {
+        self::validateThreshold($threshold);
+        $left = self::prepareCatalog($left);
+        $right = self::prepareCatalog($right);
+        $out = [];
+        foreach ($left as [$leftId, $a]) {
+            $best = null;
+            $rightId = null;
+            $runner = 0.0;
+            if ($a['name'] !== '') {
+                foreach ($right as [$candidateId, $b]) {
+                    if ($b['name'] === '') {
+                        continue;
+                    }
+                    $candidate = $this->comparePrepared($a, $b, $threshold);
+                    if ($best === null || $candidate['score'] > $best['score']) {
+                        $runner = $best['score'] ?? 0.0;
+                        $best = $candidate;
+                        $rightId = $candidateId;
+                    } else {
+                        $runner = max($runner, $candidate['score']);
+                    }
+                }
+            }
+            $score = $best['score'] ?? null;
+            $status = $best['status'] ?? 'review';
+            if ($status === 'match' && $score - $runner < .08) {
+                $status = 'review';
+            }
+            $out[] = ['left_id'=>$leftId, 'right_id'=>$rightId, 'score'=>$score, 'status'=>$status];
+        }
+        return $out;
+    }
+
+    private static function prepareCatalog(array $rows): array
+    {
+        if (!array_is_list($rows) || count($rows) < 1 || count($rows) > 250) {
+            throw new InvalidArgumentException('Expected a list of 1–250 products per catalog.');
+        }
+        $out = $ids = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || !is_string($row['id'] ?? null) || $row['id'] === '' ||
+                !is_string($row['title'] ?? null) || !is_string($row['sku'] ?? '') || isset($ids[$row['id']])) {
+                throw new InvalidArgumentException('Expected unique nonempty string IDs, string titles and optional string SKUs.');
+            }
+            $ids[$row['id']] = true;
+            $out[] = [$row['id'], self::describe($row['title'], $row['sku'] ?? '')];
+        }
+        return $out;
+    }
+
+    private static function validateThreshold(float $threshold): void
+    {
         if (!is_finite($threshold) || $threshold < .5 || $threshold > 1) {
             throw new InvalidArgumentException('Expected threshold between 0.5 and 1.');
         }
-        $a = self::describe($left, $leftSku ?? '');
-        $b = self::describe($right, $rightSku ?? '');
+    }
+
+    /** @return array{score:?float,status:string,evidence:list<float|int>} */
+    private function comparePrepared(array $a, array $b, float $threshold): array
+    {
         $nc = count(array_intersect_key($a['codes'], $b['codes']));
         $nn = count(array_intersect_key($a['nums'], $b['nums']));
         $nw = count(array_intersect_key($a['words'], $b['words']));

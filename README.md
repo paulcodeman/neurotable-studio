@@ -52,6 +52,24 @@ $model = \NeuroTable\MatchModel::fromFile(__DIR__ . '/../models/neuromatch-model
 $result = $model->compare('Acme X20 128 ГБ', 'Смартфон Acme X20 128 ГБ');
 ```
 
+For batch ranking, use the same model with `matchCatalogs()`:
+
+```php
+$rows = $model->matchCatalogs(
+    [['id' => '0001', 'title' => 'Acme X20 128 ГБ']],
+    [['id' => 'a-17', 'title' => 'Смартфон Acme X20 128 ГБ']],
+);
+// Each row has left_id, right_id, score and status.
+```
+
+Supply 1–250 rows per side, with unique nonempty string IDs and optional
+string SKUs. The matcher prepares each row once. It picks the best right
+row in input order and sends close candidates to review if the score gap
+to the runner-up is below 0.08. Empty titles on the right are skipped;
+unscorable left rows return null scores and candidates. Never rank
+separate right-hand chunks and treat their independent statuses as final.
+Use the complete right catalog (within the limit) for each left batch.
+
 The pair score is uncalibrated. Inspect results before changing a catalog,
 including similar offers with different sizes. The sandboxed demo data
 illustrate the workflow, not real-world accuracy.
