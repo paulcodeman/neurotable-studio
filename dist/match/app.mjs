@@ -1,4 +1,4 @@
-import {parseCSV} from '../model.mjs';
+import {parsePairs,catalogFrom} from './csv.mjs';
 import {fit,unpack,describe,decision,matchCatalogs,signals} from './model.mjs';
 const $=s=>document.getElementById(s);
 const groups=[
@@ -23,11 +23,6 @@ const labels={match:'Вероятный дубль',review:'На проверк�
 let model=null, catalog=[null,null], batchRows=[], busy=false;
 function status(id,v,error=false){const n=$(id);n.textContent=v;n.classList.toggle('warn',error);}
 function download(name,text,type){const url=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
-function parsePairs(raw){
-  const {header:h,rows}=parseCSV(raw),ix=Object.fromEntries(h.map((x,i)=>[x.toLowerCase(),i]));
-  if(!['left','right','same'].every(k=>Number.isInteger(ix[k])))throw Error('Ожидаются колонки left, right, same.');
-  return rows.map(a=>{const s=a[ix.same].trim();return {left:a[ix.left],right:a[ix.right],same:s==='0'?0:s==='1'?1:-1,leftSku:a[ix.left_sku],rightSku:a[ix.right_sku],group:a[ix.group]};});
-}
 function card(k,v){const n=document.createElement('div'),b=document.createElement('b');n.className='metric';b.textContent=v;n.append(b,k);return n;}
 function setModel(m){model=m;$('compare').disabled=$('export').disabled=false;clearBatch();compare();}
 function toggleBatch(){$('batch').disabled=busy||!model||!catalog.every(x=>x?.length);$('exportCsv').disabled=busy||!batchRows.length;}
@@ -41,7 +36,7 @@ function compare(){
 }
 function setDemo(){$('pairs').value='left,right,same,left_sku,right_sku,group\n'+samples.map(a=>a.map(csvCell).join(',')).join('\n');}
 $('sample').onclick=setDemo;
-$('pairFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2e6)throw Error('Лимит файла: 2 МБ.');$('pairs').value=await f.text();status('status','Пары загружены.');}catch(x){status('status',x.message,true);}finally{e.target.value='';}};
+$('pairFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2e6)throw Error('Лимит файла: 2 МБ.');const raw=await f.text();parsePairs(raw);$('pairs').value=raw;status('status','Пары загружены.');}catch(x){status('status',x.message,true);}finally{e.target.value='';}};
 $('train').onclick=async()=>{
   $('train').disabled=true;status('status','Обучение…');await new Promise(r=>setTimeout(r,0));
   try{
@@ -56,11 +51,6 @@ $('threshold').oninput=e=>{$('thresholdValue').textContent=e.target.value+'%';cl
 $('compare').onclick=compare;
 $('export').onclick=()=>download('neuromatch-model.json',JSON.stringify(model),'application/json');
 $('import').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>50_000)throw Error('Лимит модели: 50 КБ.');setModel(unpack(await f.text()));$('metrics').replaceChildren();status('status','Модель открыта.');}catch(x){status('status',x.message,true);}finally{e.target.value='';}};
-function catalogFrom(raw){
-  const {header:h,rows}=parseCSV(raw),ix=Object.fromEntries(h.map((x,i)=>[x.toLowerCase(),i]));
-  if(ix.title===undefined||rows.length===0||rows.length>250)throw Error('Нужны колонка title и 1–250 строк.');
-  return rows.map((r,i)=>({id:r[ix.id]||String(i+1),title:r[ix.title],sku:r[ix.sku]||''}));
-}
 for(const [i,name] of ['catalogA','catalogB'].entries())$(name).onchange=async e=>{
   const f=e.target.files[0];catalog[i]=null;clearBatch();if(!f)return;
   try{if(f.size>250_000)throw Error('Лимит каталога: 250 КБ.');catalog[i]=catalogFrom(await f.text());status('batchStatus','Каталог '+(i?'B':'A')+': '+catalog[i].length+' позиций.');}catch(x){status('batchStatus',x.message,true);}finally{toggleBatch();}
