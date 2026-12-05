@@ -65,6 +65,57 @@ const equivalent = Object.fromEntries(['grams','mixedUnit'].map(mode => {
   return [mode, { score:score.score,status:score.status }];
 }));
 assert.ok(equivalent.mixedUnit.score < equivalent.grams.score);
+// Public listings share GTINs; only the titles go to the matcher.
+const sellerA = [
+  { id:'A05', title:'Вода негазированная питьевая СВЯТОЙ ИСТОЧНИК 0,5 л' },
+  { id:'A15', title:'Вода негазированная питьевая СВЯТОЙ ИСТОЧНИК 1,5 л' },
+];
+const sellerB = [
+  { id:'B05', title:'Вода питьевая Святой Источник негаз. 0,5л' },
+  { id:'B15', title:'Вода питьевая Святой Источник негаз. 1,5л' },
+];
+// Controlled rewrites of these two known fixture suffixes, not a title parser.
+function toMl(listings) {
+  return listings.map(({id,title}) => {
+    const quantity = { '05':'500', '15':'1500' }[id.slice(1)];
+    const rewritten = title.replace(/[01],5 ?л$/u, quantity + ' мл');
+    assert.notEqual(rewritten,title);
+    return { id,title:rewritten };
+  });
+}
+const water = {};
+for (const [mode,left,right] of [
+  ['observed',sellerA,sellerB],
+  ['sellerAMl',toMl(sellerA),sellerB],
+  ['sellerBMl',sellerA,toMl(sellerB)],
+  ['bothMl',toMl(sellerA),toMl(sellerB)],
+]) {
+  const ranked = await matchCatalogs(model,left,right);
+  const reversed = await matchCatalogs(model,left,[...right].reverse());
+  water[mode] = left.map((a,i) => {
+    const pairs = right.map(b => {
+      const pair = decision(model,describe(a.title),describe(b.title));
+      phpPairs.push([a.title,b.title]);
+      jsPairs.push(pair);
+      return { id:b.id,score:pair.score,status:pair.status };
+    });
+    return { query:a.id,first:ranked[i].b.id,firstReversed:reversed[i].b.id,pairs };
+  });
+}
+for (const mode of [water.observed,water.bothMl]) {
+  for (const [i,row] of mode.entries()) {
+    assert.equal(row.first,sellerB[i].id);
+    assert.equal(row.firstReversed,sellerB[i].id);
+    assert.equal(row.pairs[i].status,'review');
+    assert.equal(row.pairs[1-i].status,'different');
+  }
+}
+for (const mode of [water.sellerAMl,water.sellerBMl]) {
+  for (const [i,row] of mode.entries()) assert.equal(row.pairs[i].status,'different');
+}
+assert.ok(water.sellerAMl.every(row => row.first !== row.firstReversed));
+assert.equal(water.sellerBMl[0].first,'B15');
+
 let phpPairParity = null;
 if (process.env.PHP_BIN) {
   const result = spawnSync(process.env.PHP_BIN,[fileURLToPath(new URL('../tests/php_match.php',import.meta.url))], {
@@ -80,4 +131,4 @@ if (process.env.PHP_BIN) {
   }
   phpPairParity = actual.length;
 }
-console.log(JSON.stringify({reports:report,equivalent,phpPairParity},null,2));
+console.log(JSON.stringify({reports:report,equivalent,water,phpPairParity},null,2));

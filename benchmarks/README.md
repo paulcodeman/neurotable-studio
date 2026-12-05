@@ -64,3 +64,18 @@ This small diagnostic uses two independently listed packages of Heinz tomato ket
 - **Equivalent units for the same package:** `1000 г` versus `1000 г` scores 0.704 (review), but `1000 г` versus `1 кг` scores 0.066 (different). The optional PHP check verifies all eight pair comparisons; the catalog statuses are from JavaScript.
 
 This is a targeted check, not an accuracy estimate on Russian catalogs. For a pilot, retain packaging data or a comparable validated GTIN when it is available. If weights are given as a separate structured field, investigate unit conversion for that field before relying on title text alone. No model or default threshold changed.
+
+### Volume: two sellers, same GTIN
+
+The same diagnostic also compares four observed water titles from two sellers. The barcodes provide expected matches only; no SKU or GTIN is passed to the model.
+
+| Size | GTIN | Seller listings |
+| --- | --- | --- |
+| 0.5 L | 4603934000786 | [Samson](https://www.samsonopt.ru/zakaz/index.php?CODE=620035&ID=83519), [Napitki Mira](https://www.napitkimira.com/catalog/vody/voda_pitevaya_svyatoy_istochnik_negaz_0_5l/) |
+| 1.5 L | 4603934000779 | [Samson](https://www.samsonopt.ru/zakaz/index.php?CODE=621290&ID=83519), [Napitki Mira](https://www.napitkimira.com/catalog/vody/voda_pitevaya_svyatoy_istochnik_negaz_1_5l/) |
+
+- **Observed titles:** both actual counterparts rank first and go to review (~0.415); crossed sizes are different (~0.065).
+- **Rewrite one seller's titles in mL:** both true pairs become different (~0.066–0.068), whichever seller is converted. Converting only Samson creates ties; converting only Napitki Mira ranks the wrong size first for the 0.5 L query.
+- **Rewrite both sellers in mL:** true counterparts return to first and review (~0.611); crossed sizes remain different (~0.073). The observed and both-ML ranks hold when candidate order is reversed.
+
+These are two positive controls with controlled spelling changes, not a general title normalizer or a Russian-market accuracy estimate. The optional PHP check now covers 24 total **pair** comparisons across the Heinz and water probes. The model and threshold are unchanged.
