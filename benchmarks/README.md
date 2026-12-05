@@ -49,3 +49,18 @@ All 32 built-in examples share a model code within each pair, including all 16 n
 | Vector 12 V / 2 A power supply | Augmented | .4946 | .5490 | Different |
 
 All four decisions were **review** under the shipped catalog logic at 0.80. In the voltage example, the wrong 24 V candidate still matches the number 2 for amperage; an untyped set of numbers does not flag the disagreement. These two synthetic probes diagnose feature behavior, not real catalog accuracy. The augmented model is not used by the demo and the WDC evidence above is unchanged.
+
+## Package sizes in Russian titles
+
+```sh
+node benchmarks/match-pack-size.mjs
+PHP_BIN="$(command -v php)" node benchmarks/match-pack-size.mjs
+```
+
+This small diagnostic uses two independently listed packages of Heinz tomato ketchup: [350 g, EAN 4601674008642](https://rskrf.ru/goods/ketchup-tomatnyy-heinz-624d10/) and [1000 g, EAN 4601674008864](https://ogo1.ru/market/sousy/304500/). The test builds simplified Russian titles; it does not redistribute the listings. EAN values identify the ground truth only and do not enter the features or training. The model comes from the unchanged built-in training CSV.
+
+- **No package size:** both candidates score 0.407; input order decides which is listed first and both orders go to review. A lone correct or incorrect candidate also scores 0.407 and goes to review. This fixture does not produce a false match at the default cutoff.
+- **Package size in the title:** a 350 g query ranks its actual counterpart first regardless of order (0.704, review). With only the wrong package in the pool, it is marked different (0.078 for `1000 г`, 0.066 for `1 кг`).
+- **Equivalent units for the same package:** `1000 г` versus `1000 г` scores 0.704 (review), but `1000 г` versus `1 кг` scores 0.066 (different). The optional PHP check verifies all eight pair comparisons; the catalog statuses are from JavaScript.
+
+This is a targeted check, not an accuracy estimate on Russian catalogs. For a pilot, retain packaging data or a comparable validated GTIN when it is available. If weights are given as a separate structured field, investigate unit conversion for that field before relying on title text alone. No model or default threshold changed.
