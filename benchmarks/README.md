@@ -142,3 +142,37 @@ This is not a production schema, YML parser, spreadsheet import test, or a
 claim that supplier exports include these fields. Before implementing a real
 adapter, inspect an authorized redacted export and confirm which columns
 describe the sellable unit and the scope of each identifier.
+
+### Barcode lists, padding and supplier-local identifiers
+
+Run the synthetic fixture with Node.js. The optional switch checks seven raw
+decisions against the PHP runtime (requires the same PHP extensions as the
+existing parity checks):
+
+    node benchmarks/match-barcode-lists.mjs
+    node benchmarks/match-barcode-lists.mjs --php
+
+[Market's barcode field](https://yandex.ru/support/marketplace/ru/assortment/create/main-fields/general#barcode)
+allows comma-separated values, specifies the pack barcode for a pack, and
+distinguishes generated codes from manufacturer codes. This fixture uses
+explicitly mapped synthetic metadata, not a seller export or proof of assignment.
+
+| Input passed to the shipped SKU feature | Decision at threshold 0.80 |
+| --- | --- |
+| Correct bottle pair, identical literal code | .43915, review |
+| Correct pair, list versus one code, reversed lists, or EAN-13 versus its zero-padded GTIN | .06754, different |
+| Wrong 1.5 L row, same restricted-circulation code entered as SKU | .47595, review |
+| Wrong row, no SKU | .07750, different |
+
+The diagnostic checks unordered set intersection only between confirmed
+manufacturer fields at the same sellable level. It retains raw code lists,
+scope, source, symbology and row IDs in the review CSV fixture. It keeps a valid
+carton identifier distinct from the item, rejects a bad check digit, excludes
+the fixture's restricted-circulation prefix, and leaves an untyped eight-digit
+value unresolved rather than assuming it is GTIN-8. See
+[GS1 zero-padding](https://ref.gs1.org/standards/digital-link/uri-syntax/)
+and [restricted-circulation guidance](https://ref.gs1.org/guidelines/2d-in-retail/).
+A valid checksum alone proves neither provenance nor identity. This is not a
+general GTIN validator or a production ranking strategy. Dropping local codes
+still leaves the wrong size first by title in this pool. No model, threshold
+or UI changes are made.
