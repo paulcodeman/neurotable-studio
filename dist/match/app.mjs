@@ -73,16 +73,31 @@ $('batch').onclick=async()=>{
   if(busy)return;busy=true;toggleBatch();status('batchStatus','Сравниваем каталоги…');
   const currentModel=model, currentCatalog=[...catalog], threshold=+$('threshold').value/100;
   try{
-    const rows=await matchCatalogs(currentModel,...currentCatalog,threshold,()=>new Promise(r=>setTimeout(r,0)));
+    const [left,right]=currentCatalog;
+    const numberedRight=right.map((r,i)=>({...r,sourceRow:i+1}));
+    const rows=await matchCatalogs(currentModel,left,numberedRight,threshold,()=>new Promise(r=>setTimeout(r,0)));
     if(model!==currentModel||currentCatalog.some((x,i)=>x!==catalog[i])||threshold!==+$('threshold').value/100){status('batchStatus','Настройки изменились. Запусти сравнение ещё раз.');return;}
-    batchRows=rows;$('candidates').replaceChildren();for(const r of rows.slice(0,20)){const li=document.createElement('li');li.textContent=r.a.id+' · '+r.a.title+' → '+(r.b?r.b.id+' · '+r.b.title:'нет кандидата')+' · '+labels[r.status]+(r.score===null?'':' ('+pct(r.score)+')');$('candidates').append(li);}
+    const candidateCounts=new Map();
+    const isCandidate=r=>r.b && r.status!=='different';
+    for(const r of rows) if(isCandidate(r)){
+      const key=r.b.sourceRow;
+      candidateCounts.set(key,(candidateCounts.get(key)||0)+1);
+    }
+    batchRows=rows.map(r=>({...r,rightCandidateCount:isCandidate(r)?candidateCounts.get(r.b.sourceRow):null}));
+    $('candidates').replaceChildren();
+    for(const r of batchRows.slice(0,20)){
+      const li=document.createElement('li');
+      const shared=r.rightCandidateCount>1?' · кандидат для '+r.rightCandidateCount+' строк A (строка B '+r.b.sourceRow+')':'';
+      li.textContent=r.a.id+' · '+r.a.title+' → '+(r.b?r.b.id+' · '+r.b.title:'нет кандидата')+' · '+labels[r.status]+(r.score===null?'':' ('+pct(r.score)+')')+shared;
+      $('candidates').append(li);
+    }
     const likely=rows.filter(x=>x.status==='match').length,review=rows.filter(x=>x.status==='review').length;
     status('batchStatus','Строк A: '+rows.length+' · совпадений: '+likely+' · на проверку: '+review+(rows.length>20?' · показаны первые 20':''));
   }catch(e){status('batchStatus',e.message,true);}finally{busy=false;toggleBatch();}
 };
 $('exportCsv').onclick=()=>{
-  const header=['left_id','left_title','right_id','right_title','score','status'];
-  const rows=batchRows.map(r=>[r.a.id,r.a.title,r.b?.id,r.b?.title,r.score?.toFixed(5),r.status]);
+  const header=['left_id','left_title','right_id','right_title','score','status','right_source_row','right_candidate_count'];
+  const rows=batchRows.map(r=>[r.a.id,r.a.title,r.b?.id,r.b?.title,r.score?.toFixed(5),r.status,r.b?.sourceRow,r.rightCandidateCount]);
   download('neuromatch-candidates.csv','\uFEFF'+[header,...rows].map(a=>a.map(x=>csvCell(safe(x))).join(',')).join('\r\n'),'text/csv;charset=utf-8');
 };
 setDemo();

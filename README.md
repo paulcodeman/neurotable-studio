@@ -38,6 +38,14 @@ and `group` columns supply comparable product identifiers and independent
 validation groups. Then enter one pair or upload two catalog CSVs
 (`title`, optional `id,sku`, up to 250 rows each). Export the best candidate
 and its review status for each row in the first catalog. Nothing is merged.
+
+The review CSV appends `right_source_row` (the 1-based data row of the candidate
+in catalog B, not the physical file line or the supplied ID) and
+`right_candidate_count` (how many rows of A propose that B row as a likely or
+review candidate). A count above one is also shown in the preview. Cutoffs,
+scores and proposed matches do not change; two supplier offers can legitimately
+refer to the same product. The count is blank for “different” or no candidate
+and does not detect a wrong match when it is the only proposal.
 Supply SKUs only if the two catalogs share an identifier namespace. Held-out
 metrics are omitted if groups are missing, share normalized titles or do not
 support valid train and test splits. Similar SKU variants may still require
