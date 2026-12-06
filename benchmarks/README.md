@@ -112,3 +112,33 @@ compares 19 raw pair scores, statuses and evidence to JavaScript; the guard
 itself only runs in this benchmark. This fixture eliminates a false suggestion but
 does not make the model find the real case with the original codes. No general
 accuracy, recall or production behavior is inferred.
+
+### CSV column mapping and packaging evidence
+
+Run `node benchmarks/match-pack-import.mjs` (Node.js 18+). This reproduces the
+water case through the shipped demo's CSV upload, matching and download
+handlers, using DOM stubs. The stock and shipping fields illustrate the
+[YML meanings](https://yandex.ru/support/marketplace/ru/assortment/auto/yml-file):
+`count` is available stock and `box-count` counts shipping pieces. Neither
+defines the unit being sold. The
+[Market product guide](https://www.yandex.ru/support/marketplace/ru/assortment/operations/multiple-items)
+also distinguishes packages per sale from units per package.
+
+- Shipped CSV path: placing the generic barcode in `sku` still reports the
+  wrong bottle as a likely match (.90195). Using separate barcode and count
+  columns leaves them out of scoring and review export. The wrong bottle then
+  scores .45974 and stays in review.
+- A benchmark-only explicit mapping for two synthetic CSV layouts preserves
+  row IDs, seller-local SKU, package name, both quantity levels, and separate
+  item/pack barcodes through the review CSV. These identifiers are evidence
+  for review, not score inputs. Sharing an unrelated seller-local SKU can
+  otherwise move a clearly different pair into review.
+- One bottle with 12 in stock is not a 12-pack shipped as one box. Missing
+  pack quantities remain unknown. A control distinguishes two jars of 60
+  capsules from one jar of 120. Equal pack counts are not proof of identity:
+  the original correctly sized case still scores .065, different.
+
+This is not a production schema, YML parser, spreadsheet import test, or a
+claim that supplier exports include these fields. Before implementing a real
+adapter, inspect an authorized redacted export and confirm which columns
+describe the sellable unit and the scope of each identifier.
