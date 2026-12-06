@@ -1,3 +1,4 @@
+import {readCsvFile} from './read-csv-file.mjs';
 import {parseCSV,predict,pack,unpack} from './model.mjs';
 const $=s=>document.getElementById(s);
 const demo=[
@@ -54,7 +55,7 @@ function show(){
   const p=document.createElement('p');p.className='muted';p.textContent='Оценка модели, не гарантия правильного ответа.';box.append(p);
 }
 $('sample').onclick=setDemo;$('csv').addEventListener('input',refresh);
-$('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>4_500_000)throw Error('Ограничение демо: 4,5 МБ.');$('csv').value=await f.text();refresh();}catch(e){report('dataInfo',e.message,true);}finally{e.target.value='';}};
+$('csvFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>4_500_000)throw Error('Ограничение демо: 4,5 МБ.');$('csv').value=await readCsvFile(f);refresh();}catch(e){report('dataInfo',e.message,true);}finally{e.target.value='';}};
 $('train').onclick=()=>{
   if(locked||!table)return;
   const a=table.header.indexOf($('textCol').value),b=table.header.indexOf($('labelCol').value);
@@ -79,7 +80,7 @@ $('export').onclick=()=>{if(model)download('neurotable-model.json',pack(model),'
 $('import').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>2_000_000)throw Error('Файл модели слишком большой.');setModel(unpack(await f.text()),null);report('trainStatus','Модель открыта.');}catch(e){report('trainStatus',e.message,true);}finally{e.target.value='';}};
 $('batch').onchange=async e=>{const f=e.target.files[0];if(!model||!f)return;try{
   if(f.size>4_500_000)throw Error('Ограничение демо: 4,5 МБ.');
-  const t=parseCSV(await f.text());if(t.rows.length>20000)throw Error('Ограничение демо: 20 000 строк.');
+  const t=parseCSV(await readCsvFile(f));if(t.rows.length>20000)throw Error('Ограничение демо: 20 000 строк.');
   let key=t.header.indexOf($('textCol').value);if(key<0&&t.header.length===1)key=0;
   if(key<0)throw Error('В таблице для разметки нет выбранной колонки текста.');
   const h=[...t.header];for(const k of ['nt_category','nt_score','nt_review']){let n=k;while(h.includes(n))n+='_';h.push(n);}

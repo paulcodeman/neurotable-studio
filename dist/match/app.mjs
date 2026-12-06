@@ -1,3 +1,4 @@
+import {readCsvFile} from '../read-csv-file.mjs';
 import {parseCSV} from '../model.mjs';
 import {fit,unpack,describe,decision,matchCatalogs,signals} from './model.mjs';
 const $=s=>document.getElementById(s);
@@ -41,7 +42,7 @@ function compare(){
 }
 function setDemo(){$('pairs').value='left,right,same,left_sku,right_sku,group\n'+samples.map(a=>a.map(csvCell).join(',')).join('\n');}
 $('sample').onclick=setDemo;
-$('pairFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2e6)throw Error('Лимит файла: 2 МБ.');$('pairs').value=await f.text();status('status','Пары загружены.');}catch(x){status('status',x.message,true);}finally{e.target.value='';}};
+$('pairFile').onchange=async e=>{try{const f=e.target.files[0];if(!f)return;if(f.size>2e6)throw Error('Лимит файла: 2 МБ.');$('pairs').value=await readCsvFile(f);status('status','Пары загружены.');}catch(x){status('status',x.message,true);}finally{e.target.value='';}};
 $('train').onclick=async()=>{
   $('train').disabled=true;status('status','Обучение…');await new Promise(r=>setTimeout(r,0));
   try{
@@ -63,7 +64,7 @@ function catalogFrom(raw){
 }
 for(const [i,name] of ['catalogA','catalogB'].entries())$(name).onchange=async e=>{
   const f=e.target.files[0];catalog[i]=null;clearBatch();if(!f)return;
-  try{if(f.size>250_000)throw Error('Лимит каталога: 250 КБ.');catalog[i]=catalogFrom(await f.text());status('batchStatus','Каталог '+(i?'B':'A')+': '+catalog[i].length+' позиций.');}catch(x){status('batchStatus',x.message,true);}finally{toggleBatch();}
+  try{if(f.size>250_000)throw Error('Лимит каталога: 250 КБ.');catalog[i]=catalogFrom(await readCsvFile(f));status('batchStatus','Каталог '+(i?'B':'A')+': '+catalog[i].length+' позиций.');}catch(x){status('batchStatus',x.message,true);}finally{toggleBatch();}
 };
 $('sampleCatalogs').onclick=()=>{catalog=[
  [{id:'A1',title:'Смартфон Acme X20 128 ГБ'},{id:'A2',title:'Kite M70 монитор 32'},{id:'A3',title:'Серебряное кольцо с камнем'}],

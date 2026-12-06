@@ -31,6 +31,10 @@ cp -a projects/neuropack-studio/dist/. dist/neuropack/
 python3 -m http.server 8000 --bind 127.0.0.1 --directory dist
 ```
 
+CSV and TSV file uploads in NeuroTable and NeuroMatch require UTF-8 (a BOM is
+fine). If a legacy Windows-1251 export cannot be read, save it as CSV UTF-8
+before uploading; the app does not guess an encoding.
+
 ## NeuroMatch: compare two catalogs
 
 Train on CSV columns `left,right,same` (0 or 1). Optional `left_sku,right_sku`
