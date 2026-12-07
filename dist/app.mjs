@@ -77,15 +77,17 @@ $('predict').onclick=show;$('query').onkeydown=e=>{if(e.key==='Enter')show();};
 $('threshold').oninput=e=>{$('thresholdValue').textContent=e.target.value+'%';show();};
 $('export').onclick=()=>{if(model)download('neurotable-model.json',pack(model),'application/json');};
 $('import').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{if(f.size>2_000_000)throw Error('Файл модели слишком большой.');setModel(unpack(await f.text()),null);report('trainStatus','Модель открыта.');}catch(e){report('trainStatus',e.message,true);}finally{e.target.value='';}};
-$('batch').onchange=async e=>{const f=e.target.files[0];if(!model||!f)return;try{
+$('batch').onchange=async e=>{const f=e.target.files[0];if(!model||!f)return;
+  const batchModel=model, textColumn=$('textCol').value, threshold=Number($('threshold').value)/100;
+  try{
   if(f.size>4_500_000)throw Error('Ограничение демо: 4,5 МБ.');
   const t=parseCSV(await f.text());if(t.rows.length>20000)throw Error('Ограничение демо: 20 000 строк.');
-  let key=t.header.indexOf($('textCol').value);if(key<0&&t.header.length===1)key=0;
+  let key=t.header.indexOf(textColumn);if(key<0&&t.header.length===1)key=0;
   if(key<0)throw Error('В таблице для разметки нет выбранной колонки текста.');
   const h=[...t.header];for(const k of ['nt_category','nt_score','nt_review']){let n=k;while(h.includes(n))n+='_';h.push(n);}
-  const threshold=Number($('threshold').value)/100,lines=[h.map(x=>cell(safe(x))).join(',')];let review=0;
+  const lines=[h.map(x=>cell(safe(x))).join(',')];let review=0;
   for(let i=0;i<t.rows.length;i++){
-    const row=t.rows[i],[best]=predict(model,row[key]);const flag=!best||best.score<threshold;if(flag)review++;
+    const row=t.rows[i],[best]=predict(batchModel,row[key]);const flag=!best||best.score<threshold;if(flag)review++;
     lines.push([...row,best?.label??'',best?.score.toFixed(4)??'',flag?'yes':'no'].map(x=>cell(safe(x))).join(','));
     if(i&&i%256===0)await new Promise(r=>setTimeout(r,0));
   }
