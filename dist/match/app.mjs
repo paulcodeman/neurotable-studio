@@ -61,11 +61,20 @@ function catalogFrom(raw){
   if(ix.title===undefined||rows.length===0||rows.length>250)throw Error('Нужны колонка title и 1–250 строк.');
   return rows.map((r,i)=>({id:r[ix.id]||String(i+1),title:r[ix.title],sku:r[ix.sku]||''}));
 }
+const catalogReadVersion=[0,0];
 for(const [i,name] of ['catalogA','catalogB'].entries())$(name).onchange=async e=>{
-  const f=e.target.files[0];catalog[i]=null;clearBatch();if(!f)return;
-  try{if(f.size>250_000)throw Error('Лимит каталога: 250 КБ.');catalog[i]=catalogFrom(await f.text());status('batchStatus','Каталог '+(i?'B':'A')+': '+catalog[i].length+' позиций.');}catch(x){status('batchStatus',x.message,true);}finally{toggleBatch();}
+  const version=++catalogReadVersion[i],f=e.target.files[0];
+  catalog[i]=null;clearBatch();if(!f)return;
+  try{
+    if(f.size>250_000)throw Error('Лимит каталога: 250 КБ.');
+    const raw=await f.text();
+    if(version!==catalogReadVersion[i])return;
+    catalog[i]=catalogFrom(raw);
+    status('batchStatus','Каталог '+(i?'B':'A')+': '+catalog[i].length+' позиций.');
+  }catch(x){if(version===catalogReadVersion[i])status('batchStatus',x.message,true);}
+  finally{if(version===catalogReadVersion[i])toggleBatch();}
 };
-$('sampleCatalogs').onclick=()=>{catalog=[
+$('sampleCatalogs').onclick=()=>{catalogReadVersion[0]++;catalogReadVersion[1]++;catalog=[
  [{id:'A1',title:'Смартфон Acme X20 128 ГБ'},{id:'A2',title:'Kite M70 монитор 32'},{id:'A3',title:'Серебряное кольцо с камнем'}],
  [{id:'B1',title:'Acme X20 128 ГБ телефон'},{id:'B2',title:'Дисплей Kite M70 32'},{id:'B3',title:'Acme X20 256 ГБ смартфон'},{id:'B4',title:'Клавиатура Sova K44 104'}]
 ];for(const k of ['catalogA','catalogB'])$(k).value='';clearBatch();status('batchStatus','Демо: 3 позиции в A, 4 позиции в B.');};
